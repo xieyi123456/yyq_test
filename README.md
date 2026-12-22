@@ -101,14 +101,16 @@ Or register a fresh account (email format check, password ≥8 chars with letter
 
 ### AI assistant (optional, Tier 3)
 
-Point the backend at any OpenAI-compatible service before starting it:
+Point the backend at any OpenAI-compatible service before starting it. DeepSeek example:
 
 ```bash
-export LLM_API_KEY="sk-..."
-export LLM_BASE_URL="https://api.openai.com/v1"   # or DeepSeek/Zhipu/Ollama endpoint
-export LLM_MODEL="gpt-4o-mini"
+export LLM_API_KEY="sk-your-key"                 # from platform.deepseek.com -> API Keys
+export LLM_BASE_URL="https://api.deepseek.com"   # OpenAI: https://api.openai.com/v1
+export LLM_MODEL="deepseek-chat"
+mvn spring-boot:run
 ```
 
+Keep the key in an environment variable only — never commit it to the repository.
 Without a key the assistant endpoint responds with a clear configuration hint instead of failing.
 
 ---
