@@ -1,0 +1,45 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: webox-backend
+  datasource:
+    # Standalone MySQL service. Start MySQL first (see README).
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:webox}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 20
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc.time_zone: Asia/Shanghai
+  jackson:
+    default-property-inclusion: non_null
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+jwt:
+  # HS256 secret; override via env in real deployments
+  secret: ${JWT_SECRET:webox-dev-secret-key-change-me-in-production-0123456789}
+  expire-hours: 72
+
+app:
+  uploads-dir: ${UPLOADS_DIR:./data/uploads}
+
+llm:
+  # OpenAI-compatible endpoint. Works with OpenAI / DeepSeek / Zhipu / Ollama etc.
+  api-key: ${LLM_API_KEY:}
+  base-url: ${LLM_BASE_URL:https://api.openai.com/v1}
+  model: ${LLM_MODEL:gpt-4o-mini}
+  timeout-seconds: 60
+
+logging:
+  level:
+    com.webox: info
