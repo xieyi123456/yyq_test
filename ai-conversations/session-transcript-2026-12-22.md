@@ -145,7 +145,7 @@ Remaining steps after this transcript entry: frontend production build into `bac
 
 ## [13:05] USER
 
-4a9d33e4-b306-4a52-a1be-aa9c2e03ab81 ai用这个deepseek的账号
+4a9d33e4-…-ab81 ai用这个deepseek的账号（第一次提供的字符串，非 sk- 开头）
 
 ## [13:06] ASSISTANT
 
