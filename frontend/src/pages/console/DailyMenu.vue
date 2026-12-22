@@ -15,8 +15,8 @@ async function load() {
 }
 
 function onMenu(d) {
-  // stock -1 means "not on the menu"; setting a number puts it on the menu
-  return d.stock === -1
+  // stock -1 means "not on the menu"; any number >= 0 means it is on the menu
+  return d.stock >= 0
 }
 
 function include(d, ev) {

@@ -140,3 +140,50 @@ Remaining steps after this transcript entry: frontend production build into `bac
 - `mvn test`: 27/27 pass
 - API smoke (`node /tmp/webox-smoke.mjs`) on the bundled single server: 42/42 pass
 - Browser E2E: login → menu → option-config add (¥41.00 live price) → cart (¥63.00) → checkout (auto Dinner slot) → order success (WB202612221124511532) → console dashboard renders real data → mobile responsive OK
+
+---
+
+## [13:05] USER
+
+4a9d33e4-b306-4a52-a1be-aa9c2e03ab81 ai用这个deepseek的账号
+
+## [13:06] ASSISTANT
+
+Probed the key against `api.deepseek.com` — rejected (`authentication_error`), and the UUID format does not match DeepSeek keys (`sk-` prefix). Asked the user to re-copy from platform.deepseek.com → API Keys.
+
+## [13:10] USER
+
+sk-46de...ac0b (real DeepSeek key)
+
+## [13:11] ASSISTANT
+
+- Verified the key with a direct `chat/completions` call → 200 "OK".
+- Restarted the backend with `LLM_API_KEY / LLM_BASE_URL=https://api.deepseek.com / LLM_MODEL=deepseek-chat` (env vars only; key never committed — grep-verified repo is clean).
+- API-level streaming verified: `delta` events arrive token-by-token with personalized reasons.
+- Browser E2E as **leo** (flagged Peanut allergen + 7-day history): AI panel streamed, rendered pick cards with reasons, allergen-safe picks, one-click Add to cart (badge + toast). README updated with the DeepSeek example and pushed.
+
+## [13:25] USER
+
+okk,最后你再检查一下prd里面的功能是不是都实现了，没有漏掉的吧，或者没有测试到的
+
+## [13:26] ASSISTANT — full PRD sweep, gap closure & regression
+
+Systematically re-checked every PRD item against implementation AND tests. Found 1 real gap + several untested items, closed all:
+
+1. **Real gap (PRD 5.2):** the AI prompt included allergen/recent-orders filtering but never injected the user's preference profile (cuisines/spice/taste/budget). Fixed in `AiService.profileLine()` — the profile line is prepended to the user message.
+2. Wrote `/tmp/webox-verify2.mjs` (13 assertions) covering everything previously untested:
+   - cart merge rules (same dish+config merges qty; different config = separate line), update qty, remove line
+   - search by DESCRIPTION keyword ("sichuan" → Kung Pao Chicken)
+   - `recommended=true` actually sorts preferred categories first (score ≥2 on top); default order untouched otherwise
+   - **true concurrent anti-oversell**: stock forced to 1, two freshly registered users submit orders in parallel → exactly one 200 and one 409, winner's stock 0
+   - AI `done` event carries structured picks with reasons; picks exclude flagged allergens and respect the budget preference (proves the profile injection works)
+   - → **13/13 pass**
+3. Browser walkthrough of previously unverified UI paths (single-server mode on :8080):
+   - allergen reminder modal, PRD-exact copy "This dish contains an allergen you flagged: Egg. Add anyway?" → Add anyway works
+   - checkout budget banner "Your total ¥28.50 exceeds your meal budget of ¥10.00. You can still place the order."
+   - View Existing Order swap → jumps to My Orders; order detail expands with options/qty/line totals; Cancel Order button on Pending only
+   - **SSE live stock without refresh**: stayed on the menu page, changed Kung Pao stock to 3 via Console API → "Only 3 left" badge appeared live; no reload
+   - Console Dishes table renders (search/filter/shelf toggle buttons); **bug found**: Daily Menu checkboxes were inverted (`onMenu()` returned `stock === -1` → checked only when NOT on menu). Fixed to `stock >= 0`, rebuilt, re-verified: tomorrow's fully-seeded menu now shows all checked.
+4. Cleaned smoke-test leftover dishes from the DB (back to the 50 seeded dishes).
+5. Final regression: `mvn test` 27/27; verify2 13/13; smoke 41/42 — the single "failure" is the assertion "AI degrades gracefully when key is missing", which no longer holds because a real key is now configured (i.e. expected behavior change, and it proves the key wiring works).
+

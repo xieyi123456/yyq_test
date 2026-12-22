@@ -81,7 +81,7 @@ public class AiService {
                     .header("Content-Type", "application/json")
                     .header("Authorization", "Bearer " + apiKey)
                     .timeout(Duration.ofSeconds(timeoutSeconds))
-                    .POST(HttpRequest.BodyPublishers.ofString(buildBody(query, candidates)))
+                    .POST(HttpRequest.BodyPublishers.ofString(buildBody(query, candidates, profileLine(uid))))
                     .build();
 
             StringBuilder full = new StringBuilder();
@@ -128,7 +128,22 @@ public class AiService {
                 .toList();
     }
 
-    private String buildBody(String query, List<MenuDish> candidates) throws Exception {
+    /** Employee preference profile injected into the LLM context (PRD 5.2). */
+    public String profileLine(Long uid) {
+        Preference p = preferences.findById(uid).orElse(null);
+        if (p == null) return "";
+        StringBuilder s = new StringBuilder();
+        List<String> cats = JsonUtil.readList(p.getPreferredCategoriesJson());
+        if (!cats.isEmpty()) s.append("Preferred cuisines: ").append(String.join(", ", cats)).append(". ");
+        if (p.getSpicePreference() != null) s.append("Spice tolerance: ").append(p.getSpicePreference()).append(". ");
+        if (p.getTastePreference() != null) s.append("Taste intensity: ").append(p.getTastePreference()).append(". ");
+        if (p.getBudgetMinCents() != null && p.getBudgetMaxCents() != null)
+            s.append("Budget per meal: ¥").append(p.getBudgetMinCents() / 100.0)
+             .append("-").append(p.getBudgetMaxCents() / 100.0).append(". ");
+        return s.isEmpty() ? "" : "Employee preferences: " + s;
+    }
+
+    private String buildBody(String query, List<MenuDish> candidates, String profileLine) throws Exception {
         StringBuilder sb = new StringBuilder();
         sb.append("Today's menu (id | name | price CNY | category | protein | allergens | spice | stock):\n");
         for (MenuDish d : candidates) {
@@ -146,7 +161,9 @@ public class AiService {
         body.put("stream", true);
         body.put("messages", List.of(
                 Map.of("role", "system", "content", systemPrompt),
-                Map.of("role", "user", "content", "Menu:\n" + sb + "\nMy request: " + query)));
+                Map.of("role", "user", "content",
+                        (profileLine == null || profileLine.isEmpty() ? "" : profileLine + "\n")
+                        + "Menu:\n" + sb + "\nMy request: " + query)));
         return mapper.writeValueAsString(body);
     }
 
