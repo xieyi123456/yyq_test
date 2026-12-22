@@ -99,6 +99,24 @@ Or register a fresh account (email format check, password ≥8 chars with letter
   AI "avoid dishes I ate recently" behavior work immediately.
 - The Console → Daily Menu page can adjust **today's** menu/stock live for demos.
 
+Want a clean slate (fresh demo state)? Stop the backend, then:
+
+```bash
+mysql -u root -e "DROP DATABASE webox; CREATE DATABASE webox CHARACTER SET utf8mb4;"
+mvn spring-boot:run   # reseeds automatically
+```
+
+### Verifying the implementation
+
+```bash
+cd backend && mvn test                      # 27 JUnit tests (core business rules)
+node scripts/smoke-tier123.mjs              # 42 API assertions (needs backend running)
+node scripts/prd-gap-verify.mjs             # 13 edge-rule assertions incl. concurrent anti-oversell
+```
+
+Each PRD requirement is mapped to code + test + a manual verification step in
+**[PRD-COVERAGE.md](PRD-COVERAGE.md)** — start there when reviewing the project.
+
 ### AI assistant (optional, Tier 3)
 
 Point the backend at any OpenAI-compatible service before starting it. DeepSeek example:
